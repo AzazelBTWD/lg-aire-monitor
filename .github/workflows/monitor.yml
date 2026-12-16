@@ -1,0 +1,50 @@
+name: Monitor LG LP1419IVSM
+
+on:
+  schedule:
+    # Revisa cada 5 minutos (en repositorios públicos de GitHub es 100% gratis e ilimitado)
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      send_test:
+        description: 'Enviar alerta de prueba inmediata al celular'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: lg-lp1419ivsm-monitor
+  cancel-in-progress: false
+
+jobs:
+  check-stock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Restaurar estado previo (anti-spam)
+        uses: actions/cache@v4
+        with:
+          path: state.json
+          key: lg-lp1419ivsm-state-${{ github.run_id }}
+          restore-keys: |
+            lg-lp1419ivsm-state-
+
+      - name: Ejecutar monitor LG Perú
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          REMIND_HOURS: '4'
+        run: |
+          if [ "${{ inputs.send_test }}" = "true" ]; then
+            python3 monitor.py --test
+          else
+            python3 monitor.py
+          fi
